@@ -60,9 +60,27 @@ async function vaultAlreadyCreated(): Promise<boolean> {
 type Effects = Parameters<typeof storeJson.merge>[0]
 
 /**
+ * Ranges are comma-separated. `a-zA-Z0-9` is one range `a-z` followed by
+ * the unexpected character `A`, which the SDK parser rejects.
+ */
+export const vaultPassphraseCharset = 'a-z,A-Z,0-9'
+export const vaultPassphraseLength = 32
+
+export function newVaultPassphrase(): string {
+  return utils.getDefaultString({
+    charset: vaultPassphraseCharset,
+    len: vaultPassphraseLength,
+  })
+}
+
+/**
  * The vault is sealed with the passphrase from the first start. A later
  * passphrase cannot open it, and a missing passphrase makes ob-node fall
  * back to writing the vault key beside the data. Generate once, then reuse.
+ *
+ * Install writes it from `setupOnInit` and the version migration. `main`
+ * reads that stored value on every start and generates only when both the
+ * passphrase and the vault are still absent.
  */
 export async function ensureVaultPassphrase(effects: Effects): Promise<string> {
   const existing = await storeJson.read((s) => s.vaultPassphrase).once()
@@ -72,10 +90,7 @@ export async function ensureVaultPassphrase(effects: Effects): Promise<string> {
       'The vault passphrase is missing, and this node already has a vault. Restore the StartOS backup that contains the passphrase. A new passphrase cannot open the existing vault.',
     )
   }
-  const vaultPassphrase = utils.getDefaultString({
-    charset: 'a-zA-Z0-9',
-    len: 32,
-  })
+  const vaultPassphrase = newVaultPassphrase()
   await storeJson.merge(effects, { vaultPassphrase })
   return vaultPassphrase
 }

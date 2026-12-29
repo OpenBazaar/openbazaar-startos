@@ -1,10 +1,10 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.1.0-alpha.25:0',
+  version: '0.1.0-alpha.25:1',
   releaseNotes: {
     en_US:
-      'First StartOS package for the OpenBazaar home node. This release is testnet only.',
+      'First StartOS package for the OpenBazaar home node. This release is testnet only. The vault passphrase uses the SDK charset parser.',
     es_ES:
       'Primer paquete de StartOS para el nodo doméstico de OpenBazaar. Esta versión es solo para testnet.',
     de_DE:

@@ -2,7 +2,9 @@ import { FileHelper, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 
 const shape = z.looseObject({
-  vaultPassphrase: z.string().min(1).optional().catch(undefined),
+  // No catch. A stored value of the wrong type must fail the read. Treating
+  // it as missing would mint a new passphrase and lock the existing vault.
+  vaultPassphrase: z.string().min(1).optional(),
 })
 
 export const storeJson = FileHelper.json(
