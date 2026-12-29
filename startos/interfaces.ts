@@ -4,12 +4,11 @@ import { setupPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const setupMulti = sdk.MultiHost.of(effects, 'setup')
-  // Plain HTTP on purpose. The setup page accepts Approve only when Origin
-  // is http://<host>. addSsl stays null so StartOS does not wrap this port
-  // in TLS. The setup proxy still rewrites a mismatched Origin.
+  // StartOS terminates TLS and forwards the browser Host and Origin.
+  // setup-proxy rewrites only a same-origin Approve. See assets/setup-proxy.pl.
   const setupOrigin = await setupMulti.bindPort(setupPort, {
     protocol: 'http',
-    addSsl: null,
+    preferredExternalPort: setupPort,
   })
   const setup = sdk.createInterface(effects, {
     name: i18n('Setup page'),

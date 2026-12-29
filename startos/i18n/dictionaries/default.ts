@@ -9,6 +9,7 @@ const dict = {
   'Setup page': 4,
   'The setup page is ready': 5,
   'The setup page is not ready': 6,
+  'The node and the setup page are ready': 8,
 
   // interfaces.ts
   'The pairing page and the encrypted channel paired devices use': 7,

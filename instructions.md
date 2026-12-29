@@ -49,4 +49,4 @@ Restoring a backup returns the node to the moment of that backup. Devices paired
 ## Limitations
 
 - This release is testnet only.
-- The app's direct LAN connection does not work through this package. Paired devices use Tor, including at home.
+- mDNS does not leave the container, and the node reports its own container addresses for the LAN channel. The OpenBazaar app therefore reaches a paired node over Tor, including at home.

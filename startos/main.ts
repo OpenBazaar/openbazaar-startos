@@ -6,6 +6,7 @@ import {
   ensureVaultPassphrase,
   mainMounts,
   nodeCommand,
+  lanPort,
   setupPort,
 } from './utils'
 
@@ -54,11 +55,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
       ready: {
         display: i18n('Node'),
         gracePeriod: 90_000,
-        fn: () =>
-          sdk.healthCheck.runHealthScript(httpOk(apiPort, '/network'), sub, {
-            errorMessage: i18n('The node API is not ready'),
-            message: () => i18n('The node API is ready'),
-          }),
+        fn: async () => {
+          const api = await sdk.healthCheck.runHealthScript(
+            httpOk(apiPort, '/network'),
+            sub,
+            {
+              errorMessage: i18n('The node API is not ready'),
+              message: () => i18n('The node API is ready'),
+            },
+          )
+          if (api.result !== 'success') return api
+          return sdk.healthCheck.runHealthScript(httpOk(lanPort, '/'), sub, {
+            errorMessage: i18n('The setup page is not ready'),
+            message: () => i18n('The node and the setup page are ready'),
+          })
+        },
       },
       requires: ['chown'],
     })

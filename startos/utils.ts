@@ -7,6 +7,13 @@ export const apiPort = 8787
 export const lanPort = 8791
 export const setupPort = 8790
 
+/**
+ * The published alpha.25 image is testnet only. Pass the network explicitly
+ * so a later image whose default is mainnet cannot switch this package by
+ * accident. Change this constant, the image pin, and the version together.
+ */
+export const network = 'testnet4'
+
 export const nodeCommand = [
   'ob-node',
   'serve',
@@ -19,6 +26,8 @@ export const nodeCommand = [
   '/usr/share/openbazaar/web',
   '--data-dir',
   '/data',
+  '--network',
+  network,
   '--vault',
   'passphrase',
   '--tor',
@@ -37,7 +46,7 @@ export function mainMounts() {
 }
 
 async function vaultAlreadyCreated(): Promise<boolean> {
-  for (const name of ['testnet4/vault.lock', 'testnet4/vault.key']) {
+  for (const name of [`${network}/vault.lock`, `${network}/vault.key`]) {
     try {
       await access(sdk.volumes.main.subpath(name))
       return true
