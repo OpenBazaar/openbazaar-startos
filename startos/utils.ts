@@ -1,0 +1,72 @@
+import { utils } from '@start9labs/start-sdk'
+import { access } from 'node:fs/promises'
+import { storeJson } from './fileModels/store.json'
+import { sdk } from './sdk'
+
+export const apiPort = 8787
+export const lanPort = 8791
+export const setupPort = 8790
+
+export const nodeCommand = [
+  'ob-node',
+  'serve',
+  String(apiPort),
+  '--remote',
+  '--lan',
+  '--lan-listen',
+  `127.0.0.1:${lanPort}`,
+  '--web-dir',
+  '/usr/share/openbazaar/web',
+  '--data-dir',
+  '/data',
+  '--vault',
+  'passphrase',
+  '--tor',
+  '--xmr-daemon',
+  'default',
+  '--lightning',
+] as [string, ...string[]]
+
+export function mainMounts() {
+  return sdk.Mounts.of().mountVolume({
+    volume: sdk.volumes.main,
+    subpath: null,
+    mountpoint: '/data',
+    readonly: false,
+  })
+}
+
+async function vaultAlreadyCreated(): Promise<boolean> {
+  for (const name of ['testnet4/vault.lock', 'testnet4/vault.key']) {
+    try {
+      await access(sdk.volumes.main.subpath(name))
+      return true
+    } catch {
+      // Missing is the normal first-start case.
+    }
+  }
+  return false
+}
+
+type Effects = Parameters<typeof storeJson.merge>[0]
+
+/**
+ * The vault is sealed with the passphrase from the first start. A later
+ * passphrase cannot open it, and a missing passphrase makes ob-node fall
+ * back to writing the vault key beside the data. Generate once, then reuse.
+ */
+export async function ensureVaultPassphrase(effects: Effects): Promise<string> {
+  const existing = await storeJson.read((s) => s.vaultPassphrase).once()
+  if (existing) return existing
+  if (await vaultAlreadyCreated()) {
+    throw new Error(
+      'The vault passphrase is missing, and this node already has a vault. Restore the StartOS backup that contains the passphrase. A new passphrase cannot open the existing vault.',
+    )
+  }
+  const vaultPassphrase = utils.getDefaultString({
+    charset: 'a-zA-Z0-9',
+    len: 32,
+  })
+  await storeJson.merge(effects, { vaultPassphrase })
+  return vaultPassphrase
+}

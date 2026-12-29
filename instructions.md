@@ -1,0 +1,52 @@
+# OpenBazaar
+
+This release is testnet only. It uses test coins and does not move real money.
+
+## Documentation
+
+- [Home node](https://github.com/OpenBazaar/openbazaar-rs/blob/main/docs/home-node.md) — how the home node, pairing, and device management work.
+
+## What you get on StartOS
+
+- A home node that keeps the store, orders, and wallet on this server.
+- A **Setup page** interface for pairing the first device.
+- A vault passphrase created on install and kept in StartOS backups.
+
+Paired devices reach the node over Tor. The node already sends its own peer traffic over Tor, so publishing the setup page through a tunnel does not by itself hide the server from those peers. If you use a tunnel to keep the home IP private, send the node's outbound traffic through that tunnel too.
+
+## Getting set up
+
+1. Start the service and wait until **Node** and **Setup page** are healthy.
+2. Open the **Setup page** interface promptly. Until a device is paired, anyone who can open that page can pair with the node.
+3. In the OpenBazaar app, choose **Connect to my home node**, then scan the QR code or type the eight words.
+4. Check that both screens show the same four pictures. Press **Approve** only if they match.
+5. On that first device, finish wallet setup and write down the 12-word backup phrase. It is shown once.
+6. Create a StartOS backup. The backup holds the node data and the vault passphrase. The 12-word phrase is separate, and StartOS cannot show it.
+
+A pairing code works once and expires. Reload the setup page for a new code.
+
+## Using OpenBazaar
+
+Day-to-day store, order, and wallet work happens in the OpenBazaar app on a paired device.
+
+### Setup page
+
+While no device is paired, the page shows a QR code, eight words, and Approve or Reject for a waiting device. After the first pairing, the page shows that the node is running and does not show a pairing code.
+
+### Pair more devices
+
+After the first device, pair another from a device that is already paired: **Settings → Home node → Pair a new device**. Remove a device from the same screen. **Remove and change address** also moves the node to a new onion address. Use that when a device was lost or stolen.
+
+### Back up
+
+Keep both of these:
+
+- The 12-word wallet phrase, written down offline. It recovers the wallet's coins on its own.
+- A StartOS backup, made after pairing and after important changes. It saves the store, orders, paired devices, and the vault passphrase.
+
+Restoring a backup returns the node to the moment of that backup. Devices paired later must pair again. Do not change the vault passphrase. A different passphrase cannot open the vault.
+
+## Limitations
+
+- This release is testnet only.
+- The app's direct LAN connection does not work through this package. Paired devices use Tor, including at home.
