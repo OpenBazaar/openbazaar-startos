@@ -1,6 +1,8 @@
 # OpenBazaar
 
-This release is testnet only. It uses test coins and does not move real money.
+This alpha uses real bitcoin. The home node runs on Bitcoin mainnet. Confirm the recovery phrase backup before receiving funds.
+
+This package starts the node with Tor, so Lightning, Monero, and Zcash also come up on their public mainnet rails. Turn a coin off in Settings if you do not want it. Moderated escrow stays off on mainnet.
 
 ## Documentation
 
@@ -16,11 +18,11 @@ Paired devices reach the node over Tor. The node already sends its own peer traf
 
 ## Getting set up
 
-1. Start the service and wait until **Node** and **Setup page** are healthy.
+1. Start the service and wait until **Node** is healthy.
 2. Open the **Setup page** interface promptly. Until a device is paired, anyone who can open that page can pair with the node.
 3. In the OpenBazaar app, choose **Connect to my home node**, then scan the QR code or type the eight words.
 4. Check that both screens show the same four pictures. Press **Approve** only if they match.
-5. On that first device, finish wallet setup and write down the 12-word backup phrase. It is shown once.
+5. On that first device, finish wallet setup and write down the 12-word backup phrase. It is shown once. Confirm that backup before you receive any funds. The phrase recovers real bitcoin.
 6. Create a StartOS backup. The backup holds the node data and the vault passphrase. The 12-word phrase is separate, and StartOS cannot show it.
 
 A pairing code works once and expires. Reload the setup page for a new code.
@@ -48,5 +50,6 @@ Restoring a backup returns the node to the moment of that backup. Devices paired
 
 ## Limitations
 
-- This release is testnet only.
+- This alpha uses real bitcoin on mainnet.
+- Moderated escrow is not available on mainnet.
 - mDNS does not leave the container, and the node reports its own container addresses for the LAN channel. The OpenBazaar app therefore reaches a paired node over Tor, including at home.

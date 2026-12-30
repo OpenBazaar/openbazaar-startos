@@ -5,7 +5,8 @@ import { setupPort } from './utils'
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const setupMulti = sdk.MultiHost.of(effects, 'setup')
   // StartOS terminates TLS and forwards the browser Host and Origin.
-  // setup-proxy rewrites only a same-origin Approve. See assets/setup-proxy.pl.
+  // alpha.26 accepts a same-origin Approve on HTTP and HTTPS, so the node
+  // serves this port directly.
   const setupOrigin = await setupMulti.bindPort(setupPort, {
     protocol: 'http',
     preferredExternalPort: setupPort,

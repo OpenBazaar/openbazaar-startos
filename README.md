@@ -9,7 +9,7 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[OpenBazaar](https://github.com/OpenBazaar/openbazaar-rs) is a home node for a store, its orders, and its wallet. This package runs that node on StartOS. The packaged release is testnet only.
+[OpenBazaar](https://github.com/OpenBazaar/openbazaar-rs) is a home node for a store, its orders, and its wallet. This package runs that node on StartOS. The packaged release runs on Bitcoin mainnet and uses real bitcoin.
 
 ---
 
@@ -32,21 +32,21 @@
 
 ## Image and Container Runtime
 
-The package builds a thin image from the published OpenBazaar node image and adds the setup proxy. It does not use the upstream image entrypoint.
+The package builds a thin image from the published OpenBazaar node image. It does not use the upstream image entrypoint.
 
-| Property      | Value                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| Image         | `ghcr.io/openbazaar/ob-node`, pinned by digest in the `Dockerfile`                                       |
-| Architectures | x86_64, aarch64                                                                                          |
-| Command       | `ob-node serve` with the systemd unit flags, plus `--network testnet4` and `--lan-listen 127.0.0.1:8791` |
+| Property      | Value                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image         | `ghcr.io/openbazaar/ob-node`, pinned by digest in the `Dockerfile`                                                                                                   |
+| Architectures | x86_64, aarch64                                                                                                                                                      |
+| Command       | `ob-node serve 8787 --remote --lan --web-dir /usr/share/openbazaar/web --data-dir /data --network mainnet --vault passphrase --tor --xmr-daemon default --lightning` |
 
-| Subcontainer  | Purpose                                                        |
-| ------------- | -------------------------------------------------------------- |
-| `ob-node-sub` | The node, the setup proxy, and the ownership fix. Attach here. |
+| Subcontainer  | Purpose                                      |
+| ------------- | -------------------------------------------- |
+| `ob-node-sub` | The node and the ownership fix. Attach here. |
 
 The upstream entrypoint, `vendor`, starts a separate C Tor process and removes `--tor`. This package runs `ob-node` directly so Tor stays inside the node. The node runs as `openbazaar`. A oneshot first gives that user ownership of `/data`.
 
-The systemd flags are otherwise unchanged: remote access, the LAN setup page, the web shop directory, persistent data, a passphrased vault, in-process Tor, the default Monero daemon set, and Lightning.
+The flags match the systemd unit, plus the explicit `--xmr-daemon default` and `--lightning`: remote access, the LAN setup page, the web shop directory, persistent data, mainnet, a passphrased vault, in-process Tor, the default Monero daemon set, and Lightning. On mainnet a node with Tor starts Lightning, Monero, and Zcash on their public mainnet rails even without those two flags, so they do not change what runs. A coin turned off in Settings stays off.
 
 ## Volume and Data Layout
 
@@ -55,7 +55,7 @@ The systemd flags are otherwise unchanged: remote access, the LAN setup page, th
 | `main`    | `/data`     | Node data, including the sealed vault, wallets, Tor state, and paired devices |
 | `startos` | not mounted | `store.json`, which holds the vault passphrase                                |
 
-The node writes under `/data/testnet4`, because the package passes `--network testnet4`. The passphrase is not stored on `main`. A later move to mainnet is documented in `UPDATING.md`.
+The node writes under `/data/mainnet`, because the package passes `--network mainnet`. The passphrase is not stored on `main`. An earlier testnet4 install of this package kept its data under `/data/testnet4`. The mainnet node does not read that directory, and an update leaves it in place.
 
 ## File Models
 
@@ -75,9 +75,9 @@ None.
 
 The local API listens on `127.0.0.1:8787` inside the container and is not bound to an interface.
 
-The node listens on `127.0.0.1:8791`. `setup-proxy` listens on `8790` and forwards to that socket. Port 8790 serves the setup page and `POST /lan`, the encrypted channel paired devices use. That channel is one HTTP request and one HTTP response per connection. It is not a long-lived stream. The proxy streams the response and does not buffer it whole.
+The node listens on `8790` on all interfaces of the container, its default with `--lan`. Port 8790 serves the setup page and `POST /lan`, the encrypted channel paired devices use.
 
-ob-node accepts Approve only when `Origin` is absent or exactly `http://<Host>`. The setup page sends `Referrer-Policy: no-referrer`, so a browser form POST sends `Origin: null`, and the node answers 403. A matching HTTPS origin is rejected the same way. The proxy rewrites `Origin` to `http://<Host>` only when the request is same-origin: `https://<Host>` with the same host, or `null` with `Sec-Fetch-Site: same-origin`. Any other `Origin` is forwarded unchanged and the node rejects it. The form CSRF nonce is still required. StartOS forwards the browser `Host` and `Origin` unchanged.
+alpha.25 accepted Approve only when `Origin` was absent or exactly `http://<Host>`, so the earlier package put a proxy in front of the setup page to rewrite the browser's `Origin: null` and `Origin: https://<Host>`. alpha.26 accepts `Origin: https://<Host>`, and `Origin: null` when `Sec-Fetch-Site` is `same-origin`, and still refuses a cross-site `Origin`. The form CSRF nonce is still required. The proxy is removed, and StartOS forwards the browser `Host` and `Origin` to the node unchanged.
 
 ## Installation and First-Run Flow
 
@@ -95,12 +95,11 @@ None. The service is never held on a prompt, and its ordinary controls stay avai
 
 ## Health Checks
 
-| Check         | Displayed  | Method                                                                                                       |
-| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
-| `node`        | Node       | `GET /network` on `127.0.0.1:8787` and `GET /` on `127.0.0.1:8791` inside the container both return HTTP 200 |
-| `setup-proxy` | Setup page | `GET /` on `127.0.0.1:8790` inside the container returns HTTP 200                                            |
+| Check  | Displayed | Method                                                                                                       |
+| ------ | --------- | ------------------------------------------------------------------------------------------------------------ |
+| `node` | Node      | `GET /network` on `127.0.0.1:8787` and `GET /` on `127.0.0.1:8790` inside the container both return HTTP 200 |
 
-The node check has a long grace period because the first start brings up Tor inside the node before the API listens. A failure after that means the node exited, never opened the vault, or is not serving the setup page on its loopback port. A wrong or missing passphrase shows up here: the node logs that the vault passphrase is wrong, or the package refuses to start. The setup-page check fails when the proxy is down or the node is not answering behind it. The page returns 200 both before and after pairing.
+The node check has a long grace period because the first start brings up Tor inside the node before the API listens. A failure after that means the node exited, never opened the vault, or is not serving the setup page. A wrong or missing passphrase shows up here: the node logs that the vault passphrase is wrong, or the package refuses to start. The page returns 200 both before and after pairing.
 
 ## Backups and Restore
 
@@ -114,12 +113,13 @@ A restore brings back the node identity, the vault, and the devices that were pa
 
 ## Limitations and Differences
 
-1. **Testnet only.** This release uses test coins and does not move real money.
-2. **The image entrypoint is not used.** The published entrypoint replaces in-process Tor with a separate Tor daemon. This package keeps Tor inside the node.
-3. **Approve goes through a local proxy.** The proxy exists because alpha.25 rejects the `Origin` a browser sends for this page. It rewrites only a same-origin request.
-4. **mDNS stays inside the container.** The node reports its container addresses for the LAN channel, so the OpenBazaar app reaches a paired node over Tor. `POST /lan` is still served on the setup interface for a client that is given that address.
-5. **The vault passphrase cannot be changed.** It is generated once and kept in the StartOS backup.
-6. **The local API is not published.** Port 8787 stays on loopback.
+1. **Mainnet.** This alpha uses real bitcoin. Confirm the recovery phrase backup before receiving funds.
+2. **Payment rails.** The package starts the node with Tor, so Lightning, Monero, and Zcash also come up on their public mainnet rails. Turn a coin off in Settings if you do not want it.
+3. **Moderated escrow is off on mainnet.** The node refuses moderated escrow on mainnet.
+4. **The image entrypoint is not used.** The published entrypoint replaces in-process Tor with a separate Tor daemon. This package keeps Tor inside the node.
+5. **mDNS stays inside the container.** The node reports its container addresses for the LAN channel, so the OpenBazaar app reaches a paired node over Tor. `POST /lan` is still served on the setup interface for a client that is given that address.
+6. **The vault passphrase cannot be changed.** It is generated once and kept in the StartOS backup.
+7. **The local API is not published.** Port 8787 stays on loopback.
 
 ## Quick Reference for AI Consumers
 
@@ -145,5 +145,4 @@ actions: []
 tasks: []
 health_checks:
   - node
-  - setup-proxy
 ```

@@ -4,24 +4,31 @@ import { storeJson } from './fileModels/store.json'
 import { sdk } from './sdk'
 
 export const apiPort = 8787
-export const lanPort = 8791
 export const setupPort = 8790
 
 /**
- * The published alpha.25 image is testnet only. Pass the network explicitly
- * so a later image whose default is mainnet cannot switch this package by
- * accident. Change this constant, the image pin, and the version together.
+ * alpha.26 starts on mainnet when no network is given. Pass it explicitly
+ * anyway, so the package's network is visible in the command. Change this
+ * constant, the image pin, and the version together.
  */
-export const network = 'testnet4'
+export const network = 'mainnet'
 
+/**
+ * With --lan and no --lan-listen, the node listens on all interfaces at
+ * 8790, which is the port StartOS binds to the setup interface.
+ *
+ * --tor runs Tor inside the node. On mainnet, a node with Tor starts
+ * Lightning, Monero, and Zcash on their public mainnet rails even when
+ * --lightning, --xmr-daemon, and --zec-indexer are omitted, unless the
+ * coin is turned off in Settings. The explicit --xmr-daemon default and
+ * --lightning kept from the earlier package start the same rails.
+ */
 export const nodeCommand = [
   'ob-node',
   'serve',
   String(apiPort),
   '--remote',
   '--lan',
-  '--lan-listen',
-  `127.0.0.1:${lanPort}`,
   '--web-dir',
   '/usr/share/openbazaar/web',
   '--data-dir',

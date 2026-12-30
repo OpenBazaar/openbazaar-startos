@@ -1,7 +1,7 @@
-FROM ghcr.io/openbazaar/ob-node:0.1.0-alpha.25@sha256:71f8aa5524834b403ca83cdb9790e271ce6fd2943ebcb8c442bb4ffbef95f209
+FROM ghcr.io/openbazaar/ob-node:0.1.0-alpha.26@sha256:42372454a34b759e082930f2b1d71cca273524f42eb7961edb2e142d5addc8f7
 
 # The published image entrypoint starts a separate C Tor process and strips
 # --tor. The service command runs ob-node directly so Tor stays inside the node.
-# setup-proxy is the public side of port 8790. See assets/setup-proxy.pl.
-COPY --chmod=755 assets/setup-proxy.pl /usr/local/bin/setup-proxy
+# The node serves the setup page on 8790 itself. alpha.26 accepts the browser's
+# same-origin Approve, so no proxy sits in front of it.
 ENTRYPOINT ["ob-node"]

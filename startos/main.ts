@@ -6,7 +6,6 @@ import {
   ensureVaultPassphrase,
   mainMounts,
   nodeCommand,
-  lanPort,
   setupPort,
 } from './utils'
 
@@ -65,29 +64,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           )
           if (api.result !== 'success') return api
-          return sdk.healthCheck.runHealthScript(httpOk(lanPort, '/'), sub, {
+          return sdk.healthCheck.runHealthScript(httpOk(setupPort, '/'), sub, {
             errorMessage: i18n('The setup page is not ready'),
             message: () => i18n('The node and the setup page are ready'),
           })
         },
       },
       requires: ['chown'],
-    })
-    .addDaemon('setup-proxy', {
-      subcontainer: sub,
-      exec: {
-        command: ['setup-proxy'],
-        user: 'openbazaar',
-      },
-      ready: {
-        display: i18n('Setup page'),
-        gracePeriod: 30_000,
-        fn: () =>
-          sdk.healthCheck.runHealthScript(httpOk(setupPort, '/'), sub, {
-            errorMessage: i18n('The setup page is not ready'),
-            message: () => i18n('The setup page is ready'),
-          }),
-      },
-      requires: ['node'],
     })
 })
