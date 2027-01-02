@@ -96,6 +96,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
         user: 'openbazaar',
         env: {
           OB_VAULT_PASSPHRASE: vaultPassphrase,
+          // Lets the owner send Lightning and Monero, and approve sends that
+          // paired devices ask for, through this package's StartOS actions.
+          OB_OWNER_ACTIONS: '1',
         },
       },
       ready: {
