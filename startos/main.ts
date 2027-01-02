@@ -1,3 +1,4 @@
+import { bitcoinPeerAddress, peerReachableScript } from './bitcoin'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
@@ -22,6 +23,9 @@ const httpOk = (port: number, path: string) => [
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting OpenBazaar'))
 
+  // The Bitcoin node on this server. Null while Bitcoin is not installed.
+  const bitcoinPeer = await bitcoinPeerAddress(effects).const()
+
   const vaultPassphrase = await ensureVaultPassphrase(effects)
   // Subscribe so a restore that replaces store.json restarts the node.
   await storeJson.read((s) => s.vaultPassphrase).const(effects)
@@ -33,7 +37,50 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'ob-node-sub',
   )
 
-  return sdk.Daemons.of(effects)
+  const daemons = sdk.Daemons.of(effects)
+
+  if (!bitcoinPeer) {
+    // Without --peer the node would read the chain from public peers, so it
+    // does not start until the Bitcoin service on this server is installed.
+    // StartOS restarts main when that service appears.
+    console.info(i18n('Waiting for Bitcoin on this server'))
+    return daemons.addHealthCheck('bitcoin', {
+      ready: {
+        display: i18n('Bitcoin node'),
+        fn: async () => ({
+          result: 'failure',
+          message: i18n(
+            'Bitcoin is not installed on this server. OpenBazaar uses the Bitcoin node on this server and does not use public nodes. Install and start Bitcoin, and OpenBazaar starts on its own.',
+          ),
+        }),
+      },
+      requires: [],
+    })
+  }
+
+  return daemons
+    .addHealthCheck('bitcoin', {
+      ready: {
+        display: i18n('Bitcoin node'),
+        fn: async () => {
+          const probe = await sub.exec(peerReachableScript(bitcoinPeer), {
+            user: 'openbazaar',
+          })
+          return probe.exitCode === 0
+            ? {
+                result: 'success',
+                message: i18n('Connected to the Bitcoin node on this server'),
+              }
+            : {
+                result: 'failure',
+                message: i18n(
+                  'The Bitcoin node on this server is not accepting connections. Start Bitcoin and wait for it to finish starting.',
+                ),
+              }
+        },
+      },
+      requires: [],
+    })
     .addOneshot('chown', {
       subcontainer: sub,
       exec: {
@@ -45,7 +92,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('node', {
       subcontainer: sub,
       exec: {
-        command: nodeCommand,
+        command: nodeCommand(bitcoinPeer),
         user: 'openbazaar',
         env: {
           OB_VAULT_PASSPHRASE: vaultPassphrase,
