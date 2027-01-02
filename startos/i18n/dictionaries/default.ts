@@ -22,7 +22,6 @@ const dict = {
   'The Bitcoin node on this server is not accepting connections. Start Bitcoin and wait for it to finish starting.': 13,
   'OpenBazaar reads the Bitcoin chain from the Bitcoin node on this server, not from public nodes.': 14,
   'OpenBazaar needs Bitcoin to compute and serve compact block filters': 15,
-
 } as const
 
 /**
