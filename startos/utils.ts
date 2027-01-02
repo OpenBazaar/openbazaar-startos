@@ -22,26 +22,35 @@ export const network = 'mainnet'
  * --lightning, --xmr-daemon, and --zec-indexer are omitted, unless the
  * coin is turned off in Settings. The explicit --xmr-daemon default and
  * --lightning kept from the earlier package start the same rails.
+ *
+ * --peer makes the node read compact block filters from only the peers
+ * named, with no public peers and no public server fallback. The package
+ * names the Bitcoin service on this server. --peer is never omitted: with
+ * no --peer the node would use public peers.
  */
-export const nodeCommand = [
-  'ob-node',
-  'serve',
-  String(apiPort),
-  '--remote',
-  '--lan',
-  '--web-dir',
-  '/usr/share/openbazaar/web',
-  '--data-dir',
-  '/data',
-  '--network',
-  network,
-  '--vault',
-  'passphrase',
-  '--tor',
-  '--xmr-daemon',
-  'default',
-  '--lightning',
-] as [string, ...string[]]
+export function nodeCommand(bitcoinPeer: string): [string, ...string[]] {
+  return [
+    'ob-node',
+    'serve',
+    String(apiPort),
+    '--remote',
+    '--lan',
+    '--web-dir',
+    '/usr/share/openbazaar/web',
+    '--data-dir',
+    '/data',
+    '--network',
+    network,
+    '--vault',
+    'passphrase',
+    '--tor',
+    '--xmr-daemon',
+    'default',
+    '--lightning',
+    '--peer',
+    bitcoinPeer,
+  ]
+}
 
 export function mainMounts() {
   return sdk.Mounts.of().mountVolume({

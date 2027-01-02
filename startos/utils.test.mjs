@@ -26,3 +26,13 @@ test('the SDK parser rejects the unseparated charset used before', () => {
     /unexpected "A"/,
   )
 })
+
+test('the node command always names the Bitcoin peer on this server', () => {
+  assert.match(source, /export function nodeCommand\(bitcoinPeer: string\)/)
+  assert.match(source, /'--peer',\s*bitcoinPeer,/)
+  const main = readFileSync(new URL('./main.ts', import.meta.url), 'utf8')
+  // Without a Bitcoin address, main returns before the node daemon is added.
+  const guard = main.indexOf('if (!bitcoinPeer)')
+  const daemon = main.indexOf("addDaemon('node'")
+  assert.ok(guard > 0 && daemon > guard)
+})

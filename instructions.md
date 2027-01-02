@@ -18,12 +18,13 @@ Paired devices reach the node over Tor. The node already sends its own peer traf
 
 ## Getting set up
 
-1. Start the service and wait until **Node** is healthy.
-2. Open the **Setup page** interface promptly. Until a device is paired, anyone who can open that page can pair with the node.
-3. In the OpenBazaar app, choose **Connect to my home node**, then scan the QR code or type the eight words.
-4. Check that both screens show the same four pictures. Press **Approve** only if they match.
-5. On that first device, finish wallet setup and write down the 12-word backup phrase. It is shown once. Confirm that backup before you receive any funds. The phrase recovers real bitcoin.
-6. Create a StartOS backup. The backup holds the node data and the vault passphrase. The 12-word phrase is separate, and StartOS cannot show it.
+1. Install **Bitcoin Core** on this server, start it, and run the **Auto-Configure** task OpenBazaar asks for, which turns on compact block filters. OpenBazaar reads the Bitcoin chain only from the Bitcoin node on this server, never from public nodes. Until Bitcoin is installed, OpenBazaar waits and does not start.
+2. Start OpenBazaar and wait until **Node** and **Bitcoin node** are healthy.
+3. Open the **Setup page** interface promptly. Until a device is paired, anyone who can open that page can pair with the node.
+4. In the OpenBazaar app, choose **Connect to my home node**, then scan the QR code or type the eight words.
+5. Check that both screens show the same four pictures. Press **Approve** only if they match.
+6. On that first device, finish wallet setup and write down the 12-word backup phrase. It is shown once. Confirm that backup before you receive any funds. The phrase recovers real bitcoin.
+7. Create a StartOS backup. The backup holds the node data and the vault passphrase. The 12-word phrase is separate, and StartOS cannot show it.
 
 A pairing code works once and expires. Reload the setup page for a new code.
 
