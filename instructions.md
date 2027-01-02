@@ -32,6 +32,16 @@ A pairing code works once and expires. Reload the setup page for a new code.
 
 Day-to-day store, order, and wallet work happens in the OpenBazaar app on a paired device.
 
+### Sending Lightning and Monero
+
+A paired device cannot send Lightning or Monero out of the wallet by itself. The owner sends, or approves a send, from this server's **Actions**:
+
+- **Send Lightning or Monero** sends Monero to an address, pays a Lightning invoice, or withdraws Lightning on-chain funds to a Bitcoin address. Leave **Send now** off to preview the amount and fee first. Turn it on and enter the wallet passphrase to send.
+- **Wallet Status and Send Requests** shows the balances and the sends that paired devices asked you to approve, with each request's ID.
+- **Approve or Reject a Send Request** approves or rejects one of those requests by ID. Approving needs the wallet passphrase and sends exactly what the device asked for.
+
+The wallet passphrase is entered only in these StartOS actions. A paired device never sends it with a request, and a request expires after 24 hours.
+
 ### Setup page
 
 While no device is paired, the page shows a QR code, eight words, and Approve or Reject for a waiting device. After the first pairing, the page shows that the node is running and does not show a pairing code.
